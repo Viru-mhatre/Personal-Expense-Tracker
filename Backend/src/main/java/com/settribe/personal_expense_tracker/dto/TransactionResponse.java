@@ -18,6 +18,21 @@ public class TransactionResponse {
     public TransactionResponse() {
     }
 
+    public TransactionResponse(
+            Long id,
+            TransactionType type,
+            String category,
+            BigDecimal amount,
+            String description,
+            LocalDate transactionDate) {
+        this.id = id;
+        this.type = type;
+        this.category = category;
+        this.amount = amount;
+        this.description = description;
+        this.transactionDate = transactionDate;
+    }
+
     public TransactionResponse(Transaction transaction) {
         this.id = transaction.getId();
         this.type = transaction.getType();

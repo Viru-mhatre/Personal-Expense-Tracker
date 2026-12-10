@@ -6,7 +6,6 @@ import com.settribe.personal_expense_tracker.dto.TransactionSummaryResponse;
 
 import com.settribe.personal_expense_tracker.entity.Transaction;
 import com.settribe.personal_expense_tracker.entity.TransactionType;
-import com.settribe.personal_expense_tracker.entity.User;
 
 import com.settribe.personal_expense_tracker.repository.TransactionRepository;
 import com.settribe.personal_expense_tracker.repository.UserRepository;
@@ -35,10 +34,9 @@ public class TransactionService {
         this.userRepository = userRepository;
     }
 
-    // GET AUTHENTICATED USER
-    private User getUser(String email) {
-
-        return userRepository.findByEmail(email)
+    // Resolve only the user ID without hydrating the full User entity
+    private Long getUserId(String email) {
+        return userRepository.findIdByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "User not found"
@@ -50,20 +48,17 @@ public class TransactionService {
             TransactionRequest request,
             String email) {
 
-        User user = getUser(email);
+        Long userId = getUserId(email);
 
         Transaction transaction = new Transaction();
-
         transaction.setType(request.getType());
         transaction.setCategory(request.getCategory().trim());
         transaction.setAmount(request.getAmount());
         transaction.setDescription(request.getDescription());
         transaction.setTransactionDate(request.getTransactionDate());
-        transaction.setUser(user);
+        transaction.setUser(userRepository.getReferenceById(userId));
 
-        Transaction saved =
-                transactionRepository.save(transaction);
-
+        Transaction saved = transactionRepository.save(transaction);
         return new TransactionResponse(saved);
     }
 
@@ -76,45 +71,42 @@ public class TransactionService {
             LocalDate startDate,
             LocalDate endDate) {
 
-        User user = getUser(email);
+        Long userId = getUserId(email);
 
         if (startDate != null && endDate != null
                 && startDate.isAfter(endDate)) {
-
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Start date cannot be after end date"
             );
         }
 
-        List<Transaction> transactions =
-                transactionRepository.findFilteredTransactions(
-                        user.getId(),
-                        type,
-                        category,
-                        startDate,
-                        endDate
-                );
+        String normalizedCategory =
+                (category != null && !category.isBlank())
+                        ? category.trim()
+                        : null;
 
-        return transactions.stream()
-                .map(TransactionResponse::new)
-                .toList();
+        return transactionRepository.findFilteredTransactions(
+                userId,
+                type,
+                normalizedCategory,
+                startDate,
+                endDate
+        );
     }
 
     // GET TRANSACTION BY ID
     @Transactional(readOnly = true)
     public TransactionResponse getTransactionById(Long id, String email) {
 
-        User user = getUser(email);
+        Long userId = getUserId(email);
 
         Transaction transaction =
-                transactionRepository.findByIdAndUser_Id(
-                        id,
-                        user.getId()
-                ).orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Transaction not found"
-                ));
+                transactionRepository.findByIdAndUser_Id(id, userId)
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Transaction not found"
+                        ));
 
         return new TransactionResponse(transaction);
     }
@@ -125,16 +117,14 @@ public class TransactionService {
             TransactionRequest request,
             String email) {
 
-        User user = getUser(email);
+        Long userId = getUserId(email);
 
         Transaction transaction =
-                transactionRepository.findByIdAndUser_Id(
-                        id,
-                        user.getId()
-                ).orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Transaction not found"
-                ));
+                transactionRepository.findByIdAndUser_Id(id, userId)
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Transaction not found"
+                        ));
 
         transaction.setType(request.getType());
         transaction.setCategory(request.getCategory().trim());
@@ -142,46 +132,45 @@ public class TransactionService {
         transaction.setDescription(request.getDescription());
         transaction.setTransactionDate(request.getTransactionDate());
 
-        Transaction updated =
-                transactionRepository.save(transaction);
-
+        Transaction updated = transactionRepository.save(transaction);
         return new TransactionResponse(updated);
     }
 
-    // DELETE TRANSACTION
+    // DELETE TRANSACTION (single DELETE query)
     public void deleteTransaction(Long id, String email) {
 
-        User user = getUser(email);
+        Long userId = getUserId(email);
 
-        Transaction transaction =
-                transactionRepository.findByIdAndUser_Id(
-                        id,
-                        user.getId()
-                ).orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Transaction not found"
-                ));
+        int deletedCount =
+                transactionRepository.deleteByIdAndUserId(id, userId);
 
-        transactionRepository.delete(transaction);
+        if (deletedCount == 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Transaction not found"
+            );
+        }
     }
 
-    // DASHBOARD SUMMARY
+    // DASHBOARD SUMMARY (single GROUP BY aggregate query)
     @Transactional(readOnly = true)
     public TransactionSummaryResponse getSummary(String email) {
 
-        User user = getUser(email);
+        Long userId = getUserId(email);
 
-        BigDecimal totalIncome =
-                transactionRepository.calculateTotalByType(
-                        user.getId(),
-                        TransactionType.INCOME
-                );
+        BigDecimal totalIncome = BigDecimal.ZERO;
+        BigDecimal totalExpense = BigDecimal.ZERO;
 
-        BigDecimal totalExpense =
-                transactionRepository.calculateTotalByType(
-                        user.getId(),
-                        TransactionType.EXPENSE
-                );
+        for (Object[] row : transactionRepository.sumAmountsGroupedByType(userId)) {
+            TransactionType type = (TransactionType) row[0];
+            BigDecimal total = (BigDecimal) row[1];
+
+            if (type == TransactionType.INCOME) {
+                totalIncome = total;
+            } else if (type == TransactionType.EXPENSE) {
+                totalExpense = total;
+            }
+        }
 
         BigDecimal balance = totalIncome.subtract(totalExpense);
 

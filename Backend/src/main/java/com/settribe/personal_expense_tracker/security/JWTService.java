@@ -1,5 +1,6 @@
 package com.settribe.personal_expense_tracker.security;
 
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -13,38 +14,38 @@ import java.util.Date;
 @Service
 public class JWTService {
 
-    @Value("${app.jwt.secret}")
-    private String secret;
+    private final SecretKey signingKey;
+    private final JwtParser jwtParser;
+    private final long expiration;
 
-    @Value("${app.jwt.expiration}")
-    private long expiration;
+    // Decode signing key and build thread-safe JwtParser once at startup
+    public JWTService(
+            @Value("${app.jwt.secret}") String secret,
+            @Value("${app.jwt.expiration}") long expiration) {
 
-    private SecretKey getSigningKey() {
         byte[] keyBytes = Decoders.BASE64.decode(secret);
-        return Keys.hmacShaKeyFor(keyBytes);
+        this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+        this.jwtParser = Jwts.parser()
+                .verifyWith(this.signingKey)
+                .build();
+        this.expiration = expiration;
     }
 
     public String generateToken(String email) {
 
-        Date currentDate = new Date();
-
-        Date expiryDate = new Date(
-                currentDate.getTime() + expiration
-        );
+        long now = System.currentTimeMillis();
 
         return Jwts.builder()
                 .subject(email)
-                .issuedAt(currentDate)
-                .expiration(expiryDate)
-                .signWith(getSigningKey())
+                .issuedAt(new Date(now))
+                .expiration(new Date(now + expiration))
+                .signWith(signingKey)
                 .compact();
     }
 
     public String extractUsername(String token) {
 
-        return Jwts.parser()
-                .verifyWith(getSigningKey())
-                .build()
+        return jwtParser
                 .parseSignedClaims(token)
                 .getPayload()
                 .getSubject();

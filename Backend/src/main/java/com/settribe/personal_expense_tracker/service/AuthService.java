@@ -13,9 +13,13 @@ import com.settribe.personal_expense_tracker.security.JWTService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Locale;
+
 @Service
+@Transactional
 public class AuthService {
 
     private final UserRepository userRepository;
@@ -25,17 +29,23 @@ public class AuthService {
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JWTService jwtService ) {
+            JWTService jwtService) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
     }
 
+    private String normalizeEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+    }
+
     // USER REGISTRATION
     public AuthResponse register(RegisterRequest request) {
 
-        if (userRepository.existsByEmail(request.getEmail())) {
+        String email = normalizeEmail(request.getEmail());
+
+        if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Email already registered"
@@ -43,20 +53,13 @@ public class AuthService {
         }
 
         User user = new User();
-
-        user.setName(request.getName());
-        user.setEmail(request.getEmail());
-
-        // Encrypt password before saving
-        user.setPassword(
-                passwordEncoder.encode(request.getPassword())
-        );
+        user.setName(request.getName().trim());
+        user.setEmail(email);
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
 
         User savedUser = userRepository.save(user);
 
-        String token = jwtService.generateToken(
-                savedUser.getEmail()
-        );
+        String token = jwtService.generateToken(savedUser.getEmail());
 
         return new AuthResponse(
                 token,
@@ -66,33 +69,36 @@ public class AuthService {
         );
     }
 
-
     // CHECK REGISTERED EMAIL
+    @Transactional(readOnly = true)
     public boolean checkEmail(String email) {
-
-        return userRepository.existsByEmail(email);
+        return userRepository.existsByEmailIgnoreCase(normalizeEmail(email));
     }
 
     // RESET PASSWORD
     public String resetPassword(String email, String newPassword) {
 
-        User user = userRepository.findByEmail(email)
+        String normalizedEmail = normalizeEmail(email);
+
+        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Email not registered"));
+                        "Email not registered"
+                ));
 
         user.setPassword(passwordEncoder.encode(newPassword));
-
         userRepository.save(user);
 
         return "Password reset successfully";
     }
 
-
     // USER LOGIN
+    @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
 
-        User user = userRepository.findByEmail(request.getEmail())
+        String email = normalizeEmail(request.getEmail());
+
+        User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED,
                         "Invalid email or password"

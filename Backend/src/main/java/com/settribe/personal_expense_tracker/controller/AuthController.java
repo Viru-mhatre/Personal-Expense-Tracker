@@ -40,7 +40,7 @@ public class AuthController {
     // CHECK EMAIL API
     @PostMapping("/check-email")
     public ResponseEntity<?> checkEmail(
-            @RequestBody EmailRequest request) {
+            @Valid @RequestBody EmailRequest request) {
 
         boolean exists = authService.checkEmail(request.getEmail());
 
@@ -55,7 +55,7 @@ public class AuthController {
     // RESET PASSWORD API
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(
-            @RequestBody PasswordRequest request) {
+            @Valid @RequestBody PasswordRequest request) {
 
         String response = authService.resetPassword(
                 request.getEmail(),
