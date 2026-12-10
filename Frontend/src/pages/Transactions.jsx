@@ -174,7 +174,6 @@ function Transactions() {
                 {/* Header */}
                 <div className="transactions-header">
                     <div>
-                        <span className="transactions-eyebrow">Ledger</span>
                         <h1>All Transactions</h1>
                         <p>Search, filter, and manage your income and expenses.</p>
                     </div>
@@ -317,9 +316,8 @@ function Transactions() {
                                 >
                                     <div className="transaction-card-left">
                                         <div
-                                            className={`transaction-type-badge ${
-                                                isIncome ? "income" : "expense"
-                                            }`}
+                                            className={`transaction-type-badge ${isIncome ? "income" : "expense"
+                                                }`}
                                         >
                                             {isIncome ? (
                                                 <ArrowDownLeft size={20} />
@@ -332,11 +330,10 @@ function Transactions() {
                                             <div className="transaction-info-top">
                                                 <h3>{transaction.category}</h3>
                                                 <span
-                                                    className={`tx-pill ${
-                                                        isIncome
+                                                    className={`tx-pill ${isIncome
                                                             ? "income"
                                                             : "expense"
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {isIncome
                                                         ? "Income"
@@ -358,9 +355,8 @@ function Transactions() {
 
                                     <div className="transaction-right">
                                         <div
-                                            className={`transaction-amount ${
-                                                isIncome ? "income" : "expense"
-                                            }`}
+                                            className={`transaction-amount ${isIncome ? "income" : "expense"
+                                                }`}
                                         >
                                             {isIncome ? "+" : "-"}
                                             {formatAmount(transaction.amount)}
