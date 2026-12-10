@@ -1,9 +1,19 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { registerUser } from "../services/AuthService";
-import { Eye, EyeOff } from "lucide-react";
+import {
+    Eye,
+    EyeOff,
+    User,
+    Mail,
+    Lock,
+    Wallet,
+    TrendingUp,
+    PieChart,
+    ShieldCheck
+} from "lucide-react";
 import Swal from "sweetalert2";
+import "./Login.css";
 import "./Register.css";
 
 function Register() {
@@ -31,8 +41,8 @@ function Register() {
                 if (value.trim().length < 3 || value.trim().length > 25) {
                     return "Username must be between 3 and 25 characters.";
                 }
-               if (!/^[A-Za-z]+(?: [A-Za-z]+)*$/.test(value.trim())) {
-                return "Username can contain only letters and spaces.";
+                if (!/^[A-Za-z]+(?: [A-Za-z]+)*$/.test(value.trim())) {
+                    return "Username can contain only letters and spaces.";
                 }
                 return "";
 
@@ -86,14 +96,14 @@ function Register() {
         setFormData(updatedData);
 
         if (touched[name]) {
-            setErrors(prev => ({
+            setErrors((prev) => ({
                 ...prev,
                 [name]: validateField(name, value, updatedData)
             }));
         }
 
         if (name === "password" && touched.confirmPassword) {
-            setErrors(prev => ({
+            setErrors((prev) => ({
                 ...prev,
                 confirmPassword: validateField(
                     "confirmPassword",
@@ -104,21 +114,16 @@ function Register() {
         }
     };
 
-    const registeredEmail = formData.email.trim().toLowerCase();
-
-localStorage.removeItem(`dashboardVisited_${registeredEmail}`);
-localStorage.setItem(`isNewDashboardUser_${registeredEmail}`, "true");
-
     // Handle blur
     const handleBlur = (e) => {
         const { name, value } = e.target;
 
-        setTouched(prev => ({
+        setTouched((prev) => ({
             ...prev,
             [name]: true
         }));
 
-        setErrors(prev => ({
+        setErrors((prev) => ({
             ...prev,
             [name]: validateField(name, value)
         }));
@@ -139,28 +144,29 @@ localStorage.setItem(`isNewDashboardUser_${registeredEmail}`, "true");
 
         const newErrors = {};
 
-        Object.keys(formData).forEach(field => {
-            newErrors[field] = validateField(
-                field,
-                formData[field],
-                formData
-            );
+        Object.keys(formData).forEach((field) => {
+            newErrors[field] = validateField(field, formData[field], formData);
         });
 
         setErrors(newErrors);
 
-        if (Object.values(newErrors).some(error => error !== "")) {
+        if (Object.values(newErrors).some((error) => error !== "")) {
             return;
         }
 
         setLoading(true);
 
         try {
+            const registeredEmail = formData.email.trim().toLowerCase();
+
             await registerUser({
                 name: formData.name.trim(),
                 email: formData.email.trim(),
                 password: formData.password
             });
+
+            localStorage.removeItem(`dashboardVisited_${registeredEmail}`);
+            localStorage.setItem(`isNewDashboardUser_${registeredEmail}`, "true");
 
             await Swal.fire({
                 icon: "success",
@@ -172,7 +178,6 @@ localStorage.setItem(`isNewDashboardUser_${registeredEmail}`, "true");
 
             sessionStorage.removeItem("hasVisitedLogin");
             navigate("/login");
-
         } catch (err) {
             Swal.fire({
                 icon: "error",
@@ -187,7 +192,6 @@ localStorage.setItem(`isNewDashboardUser_${registeredEmail}`, "true");
         }
     };
 
-    // Input validation classes
     const getInputClass = (field) => {
         if (!touched[field]) return "";
         if (errors[field]) return "input-invalid";
@@ -196,148 +200,221 @@ localStorage.setItem(`isNewDashboardUser_${registeredEmail}`, "true");
 
     return (
         <div className="register-container">
-            <div className="register-card">
-
-                <h2>Create Account</h2>
-                <p>Start managing your money today</p>
-
-                <form
-                    className="register-form"
-                    onSubmit={handleSubmit}
-                    noValidate
-                >
-
-                    {/* Username */}
-                    <div className="register-field">
-                        <label htmlFor="name">Username</label>
-
-                        <input
-                            id="name"
-                            type="text"
-                            name="name"
-                            placeholder="Enter your username"
-                            value={formData.name}
-                            onChange={handleChange}
-                            onBlur={handleBlur}
-                            className={getInputClass("name")}
-                        />
-
-                        {touched.name && errors.name && (
-                            <small className="register-validation-error">
-                                {errors.name}
-                            </small>
-                        )}
+            <aside className="auth-showcase">
+                <div className="auth-brand-row">
+                    <div className="auth-brand-badge">
+                        <Wallet size={21} />
                     </div>
-
-                    {/* Email */}
-                    <div className="register-field">
-                        <label htmlFor="email">Email</label>
-
-                        <input
-                            id="email"
-                            type="email"
-                            name="email"
-                            placeholder="Enter your email"
-                            value={formData.email}
-                            onChange={handleChange}
-                            onBlur={handleBlur}
-                            className={getInputClass("email")}
-                        />
-
-                        {touched.email && errors.email && (
-                            <small className="register-validation-error">
-                                {errors.email}
-                            </small>
-                        )}
-                    </div>
-
-                    {/* Password */}
-                    <div className="register-field">
-                        <label htmlFor="password">Password</label>
-
-                        <div className={`register-password-field ${getInputClass("password")}`}>
-                            <input
-                                id="password"
-                                type={showPassword ? "text" : "password"}
-                                name="password"
-                                placeholder="Minimum 8 characters"
-                                value={formData.password}
-                                onChange={handleChange}
-                                onBlur={handleBlur}
-                            />
-
-                            <button
-                                type="button"
-                                className="register-toggle-password"
-                                onClick={() => setShowPassword(prev => !prev)}
-                                aria-label={showPassword ? "Hide password" : "Show password"}
-                            >
-                                {showPassword ? (
-                                    <EyeOff size={20} />
-                                ) : (
-                                    <Eye size={20} />
-                                )}
-                            </button>
-                        </div>
-
-                        {touched.password && errors.password && (
-                            <small className="register-validation-error">
-                                {errors.password}
-                            </small>
-                        )}
-                    </div>
-
-                    {/* Confirm Password */}
-                    <div className="register-field">
-                        <label htmlFor="confirmPassword">Confirm Password</label>
-
-                        <div className={`register-password-field ${getInputClass("confirmPassword")}`}>
-                            <input
-                                id="confirmPassword"
-                                type={showPassword ? "text" : "password"}
-                                name="confirmPassword"
-                                placeholder="Re-enter your password"
-                                value={formData.confirmPassword}
-                                onChange={handleChange}
-                                onBlur={handleBlur}
-                            />
-
-                            <button
-                                type="button"
-                                className="register-toggle-password"
-                                onClick={() => setShowPassword(prev => !prev)}
-                                aria-label={showPassword ? "Hide password" : "Show password"}
-                            >
-                                {showPassword ? (
-                                    <EyeOff size={20} />
-                                ) : (
-                                    <Eye size={20} />
-                                )}
-                            </button>
-                        </div>
-
-                        {touched.confirmPassword && errors.confirmPassword && (
-                            <small className="register-validation-error">
-                                {errors.confirmPassword}
-                            </small>
-                        )}
-                    </div>
-
-                    {/* Register Button */}
-                    <button
-                        type="submit"
-                        className="register-submit-button"
-                        disabled={loading}
-                    >
-                        {loading ? "Creating Account..." : "Register"}
-                    </button>
-
-                </form>
-
-                <div className="register-link">
-                    Already have an account? <Link to="/login">Login</Link>
+                    <span>ExpenseTracker</span>
                 </div>
 
+                <div className="auth-showcase-body">
+                    <span className="auth-showcase-pill">
+                        Get Started Free
+                    </span>
+                    <h2>Build smarter money habits in minutes.</h2>
+                    <p>
+                        Create your personal finance workspace to track income,
+                        categorize expenses, and stay on top of your balance.
+                    </p>
+
+                    <div className="auth-feature-list">
+                        <div className="auth-feature-item">
+                            <div className="auth-feature-icon">
+                                <TrendingUp size={17} />
+                            </div>
+                            <span>Real-time net balance & savings rate</span>
+                        </div>
+                        <div className="auth-feature-item">
+                            <div className="auth-feature-icon">
+                                <PieChart size={17} />
+                            </div>
+                            <span>Visual category analytics at a glance</span>
+                        </div>
+                        <div className="auth-feature-item">
+                            <div className="auth-feature-icon">
+                                <ShieldCheck size={17} />
+                            </div>
+                            <span>Fast filtering across all past transactions</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="auth-showcase-footer">
+                    Personal Expense Tracker — Built for clarity and control.
+                </div>
+            </aside>
+
+            <div className="register-form-panel">
+                <div className="register-card">
+                    <h2>Create Account</h2>
+                    <p>Start managing your money with clarity today.</p>
+
+                    <form
+                        className="register-form"
+                        onSubmit={handleSubmit}
+                        noValidate
+                    >
+                        {/* Username */}
+                        <div className="register-field">
+                            <label htmlFor="name">Full Name</label>
+
+                            <div className="register-input-wrap">
+                                <User size={17} className="register-input-icon" />
+                                <input
+                                    id="name"
+                                    type="text"
+                                    name="name"
+                                    placeholder="Enter your name"
+                                    value={formData.name}
+                                    onChange={handleChange}
+                                    onBlur={handleBlur}
+                                    className={getInputClass("name")}
+                                />
+                            </div>
+
+                            {touched.name && errors.name && (
+                                <small className="register-validation-error">
+                                    {errors.name}
+                                </small>
+                            )}
+                        </div>
+
+                        {/* Email */}
+                        <div className="register-field">
+                            <label htmlFor="email">Email Address</label>
+
+                            <div className="register-input-wrap">
+                                <Mail size={17} className="register-input-icon" />
+                                <input
+                                    id="email"
+                                    type="email"
+                                    name="email"
+                                    placeholder="you@example.com"
+                                    value={formData.email}
+                                    onChange={handleChange}
+                                    onBlur={handleBlur}
+                                    className={getInputClass("email")}
+                                />
+                            </div>
+
+                            {touched.email && errors.email && (
+                                <small className="register-validation-error">
+                                    {errors.email}
+                                </small>
+                            )}
+                        </div>
+
+                        {/* Password */}
+                        <div className="register-field">
+                            <label htmlFor="password">Password</label>
+
+                            <div
+                                className={`register-input-wrap register-password-field ${getInputClass(
+                                    "password"
+                                )}`}
+                            >
+                                <Lock size={17} className="register-input-icon" />
+                                <input
+                                    id="password"
+                                    type={showPassword ? "text" : "password"}
+                                    name="password"
+                                    placeholder="Minimum 8 characters"
+                                    value={formData.password}
+                                    onChange={handleChange}
+                                    onBlur={handleBlur}
+                                />
+
+                                <button
+                                    type="button"
+                                    className="register-toggle-password"
+                                    onClick={() =>
+                                        setShowPassword((prev) => !prev)
+                                    }
+                                    aria-label={
+                                        showPassword
+                                            ? "Hide password"
+                                            : "Show password"
+                                    }
+                                >
+                                    {showPassword ? (
+                                        <EyeOff size={18} />
+                                    ) : (
+                                        <Eye size={18} />
+                                    )}
+                                </button>
+                            </div>
+
+                            {touched.password && errors.password && (
+                                <small className="register-validation-error">
+                                    {errors.password}
+                                </small>
+                            )}
+                        </div>
+
+                        {/* Confirm Password */}
+                        <div className="register-field">
+                            <label htmlFor="confirmPassword">
+                                Confirm Password
+                            </label>
+
+                            <div
+                                className={`register-input-wrap register-password-field ${getInputClass(
+                                    "confirmPassword"
+                                )}`}
+                            >
+                                <Lock size={17} className="register-input-icon" />
+                                <input
+                                    id="confirmPassword"
+                                    type={showPassword ? "text" : "password"}
+                                    name="confirmPassword"
+                                    placeholder="Re-enter your password"
+                                    value={formData.confirmPassword}
+                                    onChange={handleChange}
+                                    onBlur={handleBlur}
+                                />
+
+                                <button
+                                    type="button"
+                                    className="register-toggle-password"
+                                    onClick={() =>
+                                        setShowPassword((prev) => !prev)
+                                    }
+                                    aria-label={
+                                        showPassword
+                                            ? "Hide password"
+                                            : "Show password"
+                                    }
+                                >
+                                    {showPassword ? (
+                                        <EyeOff size={18} />
+                                    ) : (
+                                        <Eye size={18} />
+                                    )}
+                                </button>
+                            </div>
+
+                            {touched.confirmPassword &&
+                                errors.confirmPassword && (
+                                    <small className="register-validation-error">
+                                        {errors.confirmPassword}
+                                    </small>
+                                )}
+                        </div>
+
+                        <button
+                            type="submit"
+                            className="register-submit-button"
+                            disabled={loading}
+                        >
+                            {loading ? "Creating Account..." : "Create Account"}
+                        </button>
+                    </form>
+
+                    <div className="register-link">
+                        Already have an account? <Link to="/login">Sign In</Link>
+                    </div>
+                </div>
             </div>
         </div>
     );

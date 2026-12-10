@@ -1,9 +1,29 @@
-
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+    Wallet,
+    TrendingUp,
+    TrendingDown,
+    Receipt,
+    ArrowDownLeft,
+    ArrowUpRight,
+    ArrowRight,
+    Plus,
+    AlertCircle,
+    PieChart
+} from "lucide-react";
 import Navbar from "../components/Navbar";
 import api from "../services/API";
 import "./Dashboard.css";
+
+const CATEGORY_COLORS = [
+    "#4f46e5",
+    "#0ea5e9",
+    "#10b981",
+    "#f59e0b",
+    "#ec4899",
+    "#8b5cf6"
+];
 
 function Dashboard() {
     const [summary, setSummary] = useState({
@@ -17,51 +37,41 @@ function Dashboard() {
     const [error, setError] = useState("");
     const [welcomeMessage, setWelcomeMessage] = useState("");
     const welcomeInitialized = useRef(false);
-// Dynamic Welcome Message
-useEffect(() => {
 
-    // Prevent React StrictMode from running this logic twice
-    if (welcomeInitialized.current) {
-        return;
-    }
+    // Dynamic Welcome Message
+    useEffect(() => {
+        if (welcomeInitialized.current) {
+            return;
+        }
 
-    welcomeInitialized.current = true;
+        welcomeInitialized.current = true;
 
-    const userName = localStorage.getItem("userName");
-    const userEmail = localStorage.getItem("userEmail");
+        const userName = localStorage.getItem("userName");
+        const userEmail = localStorage.getItem("userEmail");
 
-    if (!userEmail) {
-        setWelcomeMessage(
-            "Welcome Sir! Here's your financial summary."
-        );
-        return;
-    }
+        if (!userEmail) {
+            setWelcomeMessage("Welcome! Here's your financial summary.");
+            return;
+        }
 
-    const normalizedEmail = userEmail.trim().toLowerCase();
+        const normalizedEmail = userEmail.trim().toLowerCase();
+        const visitedKey = `dashboardVisited_${normalizedEmail}`;
+        const newUserKey = `isNewDashboardUser_${normalizedEmail}`;
 
-    const visitedKey = `dashboardVisited_${normalizedEmail}`;
-    const newUserKey = `isNewDashboardUser_${normalizedEmail}`;
+        const isNewUser = localStorage.getItem(newUserKey);
+        const hasVisited = localStorage.getItem(visitedKey);
 
-    const isNewUser = localStorage.getItem(newUserKey);
-    const hasVisited = localStorage.getItem(visitedKey);
+        if (isNewUser === "true" || !hasVisited) {
+            setWelcomeMessage("Welcome! Here's your financial summary.");
+            localStorage.setItem(visitedKey, "true");
+            localStorage.removeItem(newUserKey);
+        } else {
+            setWelcomeMessage(
+                `Welcome back, ${userName || "User"}! Here's your financial summary.`
+            );
+        }
+    }, []);
 
-    if (isNewUser === "true" || !hasVisited) {
-
-        setWelcomeMessage(
-            "Welcome! Here's your financial summary."
-        );
-
-        localStorage.setItem(visitedKey, "true");
-        localStorage.removeItem(newUserKey);
-
-    } else {
-
-        setWelcomeMessage(
-            `Welcome Back ${userName || "User"}! Here's your financial summary.`
-        );
-    }
-
-}, []);
     // Fetch Dashboard Data
     useEffect(() => {
         const fetchDashboardData = async () => {
@@ -92,20 +102,34 @@ useEffect(() => {
             maximumFractionDigits: 2
         })}`;
 
+    const totalIncome = Number(summary.totalIncome || 0);
+    const totalExpense = Number(summary.totalExpense || 0);
+    const balance = Number(summary.balance || 0);
+
     // Expense Category Totals
     const categoryTotals = transactions
         .filter((transaction) => transaction.type === "EXPENSE")
         .reduce((result, transaction) => {
             const category = transaction.category || "Other";
-
             result[category] =
                 (result[category] || 0) + Number(transaction.amount || 0);
-
             return result;
         }, {});
 
+    const totalExpenseForCategories = Object.values(categoryTotals).reduce(
+        (sum, val) => sum + val,
+        0
+    );
+
     const categoryData = Object.entries(categoryTotals)
-        .map(([category, amount]) => ({ category, amount }))
+        .map(([category, amount]) => ({
+            category,
+            amount,
+            percent:
+                totalExpenseForCategories > 0
+                    ? Math.round((amount / totalExpenseForCategories) * 100)
+                    : 0
+        }))
         .sort((a, b) => b.amount - a.amount);
 
     const maxCategoryAmount = Math.max(
@@ -113,398 +137,365 @@ useEffect(() => {
         1
     );
 
-    // Income and Expense Comparison
-    const maxAmount = Math.max(
-        Number(summary.totalIncome || 0),
-        Number(summary.totalExpense || 0),
-        1
-    );
-
-    const incomeWidth =
-        (Number(summary.totalIncome || 0) / maxAmount) * 100;
-
-    const expenseWidth =
-        (Number(summary.totalExpense || 0) / maxAmount) * 100;
+    const maxAmount = Math.max(totalIncome, totalExpense, 1);
+    const incomeWidth = (totalIncome / maxAmount) * 100;
+    const expenseWidth = (totalExpense / maxAmount) * 100;
+    const savingsRate =
+        totalIncome > 0
+            ? Math.round(((totalIncome - totalExpense) / totalIncome) * 100)
+            : 0;
 
     return (
         <div>
             <Navbar />
 
             <main className="dashboard-container">
-
                 {/* DASHBOARD HEADING */}
-
                 <div className="dashboard-heading">
                     <div>
-                        <h1>Dashboard Overview</h1>
+                        <span className="dashboard-eyebrow">Financial Overview</span>
+                        <h1>Dashboard</h1>
                         <p>{welcomeMessage}</p>
                     </div>
+
+                    <Link to="/add-transaction" className="dashboard-add-btn">
+                        <Plus size={17} />
+                        <span>Add Transaction</span>
+                    </Link>
                 </div>
 
-                {error && <p className="error">{error}</p>}
+                {error && (
+                    <div className="dashboard-error-banner">
+                        <AlertCircle size={18} />
+                        <span>{error}</span>
+                    </div>
+                )}
 
-                {/* SUMMARY CARDS */}
-
-                <div className="dashboard-cards">
-
+                {/* SUMMARY KPI CARDS */}
+                <section className="dashboard-cards">
                     <div className="dashboard-card balance-card">
-                        <div className="card-icon">💰</div>
+                        <div className="card-top-row">
+                            <div className="card-icon">
+                                <Wallet size={21} />
+                            </div>
+                            <span
+                                className={`card-badge ${
+                                    balance >= 0 ? "positive" : "negative"
+                                }`}
+                            >
+                                {balance >= 0 ? "Healthy" : "Deficit"}
+                            </span>
+                        </div>
                         <h3>Total Balance</h3>
                         <h2>
-                            {loading
-                                ? "Loading..."
-                                : formatAmount(summary.balance)}
+                            {loading ? (
+                                <span className="skeleton-line" />
+                            ) : (
+                                formatAmount(balance)
+                            )}
                         </h2>
-                        <p>Your available balance</p>
+                        <p>Available net balance</p>
                     </div>
 
                     <div className="dashboard-card income-card">
-                        <div className="card-icon">📈</div>
+                        <div className="card-top-row">
+                            <div className="card-icon">
+                                <TrendingUp size={21} />
+                            </div>
+                            <span className="card-badge positive">Inflow</span>
+                        </div>
                         <h3>Total Income</h3>
                         <h2>
-                            {loading
-                                ? "Loading..."
-                                : formatAmount(summary.totalIncome)}
+                            {loading ? (
+                                <span className="skeleton-line" />
+                            ) : (
+                                formatAmount(totalIncome)
+                            )}
                         </h2>
-                        <p>Money received</p>
+                        <p>Total money received</p>
                     </div>
 
                     <div className="dashboard-card expense-card">
-                        <div className="card-icon">📉</div>
+                        <div className="card-top-row">
+                            <div className="card-icon">
+                                <TrendingDown size={21} />
+                            </div>
+                            <span className="card-badge negative">Outflow</span>
+                        </div>
                         <h3>Total Expenses</h3>
                         <h2>
-                            {loading
-                                ? "Loading..."
-                                : formatAmount(summary.totalExpense)}
+                            {loading ? (
+                                <span className="skeleton-line" />
+                            ) : (
+                                formatAmount(totalExpense)
+                            )}
                         </h2>
-                        <p>Money spent</p>
+                        <p>Total money spent</p>
                     </div>
 
                     <div className="dashboard-card count-card">
-                        <div className="card-icon">🧾</div>
+                        <div className="card-top-row">
+                            <div className="card-icon">
+                                <Receipt size={21} />
+                            </div>
+                            <span className="card-badge">Activity</span>
+                        </div>
                         <h3>Total Transactions</h3>
                         <h2>
-                            {loading
-                                ? "Loading..."
-                                : transactions.length}
+                            {loading ? (
+                                <span className="skeleton-line" />
+                            ) : (
+                                transactions.length
+                            )}
                         </h2>
-                        <p>Recorded transactions</p>
+                        <p>Recorded entries</p>
                     </div>
-
-                </div>
+                </section>
 
                 {/* ANALYTICS */}
-
                 {!loading && (
-                    <div className="analytics-grid">
-
+                    <section className="analytics-grid">
                         {/* INCOME VS EXPENSE */}
-
-                        <section className="analytics-card">
-                            <h2>Income vs Expenses</h2>
-
-                            <p className="analytics-subtitle">
-                                Compare your total money received and spent
-                            </p>
-
-                            <div className="comparison-item">
-                                <div className="comparison-label">
-                                    <span>Income</span>
-                                    <strong>
-                                        {formatAmount(summary.totalIncome)}
-                                    </strong>
+                        <div className="analytics-card">
+                            <div className="analytics-card-header">
+                                <div>
+                                    <h2>Income vs Expenses</h2>
+                                    <p className="analytics-subtitle">
+                                        Compare money received against spending
+                                    </p>
                                 </div>
-
-                                <div className="comparison-track">
-                                    <div
-                                        className="comparison-fill income-fill"
-                                        style={{
-                                            width: `${incomeWidth}%`
-                                        }}
-                                    />
-                                </div>
+                                {totalIncome > 0 && (
+                                    <span className="analytics-pill">
+                                        {savingsRate}% Saved
+                                    </span>
+                                )}
                             </div>
 
-                            <div className="comparison-item">
-                                <div className="comparison-label">
-                                    <span>Expenses</span>
-                                    <strong>
-                                        {formatAmount(summary.totalExpense)}
-                                    </strong>
+                            <div className="comparison-list">
+                                <div className="comparison-item">
+                                    <div className="comparison-label">
+                                        <span className="comparison-label-left">
+                                            <span className="legend-dot income" />
+                                            Income
+                                        </span>
+                                        <strong>
+                                            {formatAmount(totalIncome)}
+                                        </strong>
+                                    </div>
+
+                                    <div className="comparison-track">
+                                        <div
+                                            className="comparison-fill income-fill"
+                                            style={{ width: `${incomeWidth}%` }}
+                                        />
+                                    </div>
                                 </div>
 
-                                <div className="comparison-track">
-                                    <div
-                                        className="comparison-fill expense-fill"
-                                        style={{
-                                            width: `${expenseWidth}%`
-                                        }}
-                                    />
+                                <div className="comparison-item">
+                                    <div className="comparison-label">
+                                        <span className="comparison-label-left">
+                                            <span className="legend-dot expense" />
+                                            Expenses
+                                        </span>
+                                        <strong>
+                                            {formatAmount(totalExpense)}
+                                        </strong>
+                                    </div>
+
+                                    <div className="comparison-track">
+                                        <div
+                                            className="comparison-fill expense-fill"
+                                            style={{ width: `${expenseWidth}%` }}
+                                        />
+                                    </div>
                                 </div>
                             </div>
 
                             <div className="comparison-footer">
                                 <span>Net Balance</span>
-                                <strong>
-                                    {formatAmount(summary.balance)}
-                                </strong>
+                                <strong>{formatAmount(balance)}</strong>
                             </div>
-                        </section>
+                        </div>
 
                         {/* CATEGORY BREAKDOWN */}
-
-                        <section className="analytics-card">
-                            <h2>Expense Categories</h2>
-
-                            <p className="analytics-subtitle">
-                                See where your money goes
-                            </p>
+                        <div className="analytics-card">
+                            <div className="analytics-card-header">
+                                <div>
+                                    <h2>Expense Categories</h2>
+                                    <p className="analytics-subtitle">
+                                        Breakdown of where your money goes
+                                    </p>
+                                </div>
+                                <span className="analytics-pill">
+                                    <PieChart size={13} />
+                                    {categoryData.length} Categories
+                                </span>
+                            </div>
 
                             {categoryData.length === 0 ? (
                                 <p className="empty-analytics">
-                                    No expense data available.
+                                    No expense data recorded yet. Add an expense
+                                    to see your category breakdown.
                                 </p>
                             ) : (
                                 <div className="category-list">
-                                    {categoryData.map((item) => (
-                                        <div
-                                            className="category-item"
-                                            key={item.category}
-                                        >
-                                            <div className="category-info">
-                                                <span>
-                                                    {item.category}
-                                                </span>
+                                    {categoryData.map((item, index) => {
+                                        const color =
+                                            CATEGORY_COLORS[
+                                                index % CATEGORY_COLORS.length
+                                            ];
+                                        return (
+                                            <div
+                                                className="category-item"
+                                                key={item.category}
+                                            >
+                                                <div className="category-info">
+                                                    <span className="category-name-wrap">
+                                                        <span
+                                                            className="legend-dot"
+                                                            style={{
+                                                                background: color
+                                                            }}
+                                                        />
+                                                        {item.category}
+                                                    </span>
 
-                                                <strong>
-                                                    {formatAmount(item.amount)}
-                                                </strong>
-                                            </div>
+                                                    <span className="category-amount-group">
+                                                        <span className="category-percent">
+                                                            {item.percent}%
+                                                        </span>
+                                                        <strong>
+                                                            {formatAmount(
+                                                                item.amount
+                                                            )}
+                                                        </strong>
+                                                    </span>
+                                                </div>
 
-                                            <div className="category-track">
-                                                <div
-                                                    className="category-fill"
-                                                    style={{
-                                                        width: `${
-                                                            (item.amount /
-                                                                maxCategoryAmount) *
-                                                            100
-                                                        }%`
-                                                    }}
-                                                />
+                                                <div className="category-track">
+                                                    <div
+                                                        className="category-fill"
+                                                        style={{
+                                                            width: `${
+                                                                (item.amount /
+                                                                    maxCategoryAmount) *
+                                                                100
+                                                            }%`,
+                                                            background: color
+                                                        }}
+                                                    />
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             )}
-                        </section>
-
-                    </div>
+                        </div>
+                    </section>
                 )}
 
                 {/* RECENT TRANSACTIONS */}
-
-                <section
-                    style={{
-                        background: "#ffffff",
-                        border: "1px solid #e8ecf4",
-                        borderRadius: "18px",
-                        padding: "25px",
-                        marginTop: "30px",
-                        boxShadow: "0 5px 22px rgba(31, 45, 80, 0.04)"
-                    }}
-                >
-                    {/* HEADER */}
-
-                    <div
-                        style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            gap: "15px",
-                            marginBottom: "22px"
-                        }}
-                    >
+                <section className="recent-transactions">
+                    <div className="recent-heading">
                         <div>
-                            <h2 style={{ marginBottom: "7px" }}>
-                                Recent Transactions
-                            </h2>
-
-                            <p style={{
-                                color: "#8490a5",
-                                fontSize: "13px"
-                            }}>
-                                Your latest financial activities
-                            </p>
+                            <h2>Recent Transactions</h2>
+                            <p>Your latest 5 financial activities</p>
                         </div>
 
-                        <Link
-                            to="/transactions"
-                            style={{
-                                color: "#4f46e5",
-                                fontSize: "13px",
-                                fontWeight: "700",
-                                whiteSpace: "nowrap"
-                            }}
-                        >
-                            View All →
+                        <Link to="/transactions" className="view-all-link">
+                            <span>View All</span>
+                            <ArrowRight size={15} />
                         </Link>
                     </div>
 
-                    {/* LOADING */}
-
                     {loading ? (
-                        <p>Loading transactions...</p>
+                        <div className="dashboard-skeleton-list">
+                            <div className="dashboard-skeleton-row" />
+                            <div className="dashboard-skeleton-row" />
+                            <div className="dashboard-skeleton-row" />
+                        </div>
                     ) : transactions.length === 0 ? (
-                        /* EMPTY STATE */
-
-                        <div style={{
-                            textAlign: "center",
-                            padding: "35px 15px"
-                        }}>
-                            <span style={{ fontSize: "40px" }}>
-                                🧾
-                            </span>
-
-                            <h3 style={{ margin: "12px 0 7px" }}>
-                                No transactions yet
-                            </h3>
-
-                            <p style={{
-                                color: "#8490a5",
-                                fontSize: "13px",
-                                marginBottom: "17px"
-                            }}>
-                                Add your first income or expense.
+                        <div className="empty-transactions">
+                            <div className="empty-icon-wrap">
+                                <Receipt size={26} />
+                            </div>
+                            <h3>No transactions yet</h3>
+                            <p>
+                                Start tracking your finances by adding your
+                                first income or expense.
                             </p>
-
-                            <Link
-                                to="/add-transaction"
-                                style={{
-                                    display: "inline-block",
-                                    background: "#4f46e5",
-                                    color: "white",
-                                    padding: "10px 17px",
-                                    borderRadius: "8px",
-                                    fontSize: "13px",
-                                    fontWeight: "700"
-                                }}
-                            >
-                                Add Transaction
+                            <Link to="/add-transaction">
+                                <Plus size={16} />
+                                <span>Add Transaction</span>
                             </Link>
                         </div>
                     ) : (
-                        /* TRANSACTION LIST */
+                        <div className="transaction-list">
+                            {transactions.slice(0, 5).map((transaction) => {
+                                const isIncome = transaction.type === "INCOME";
+                                return (
+                                    <div
+                                        className="transaction-item"
+                                        key={transaction.id}
+                                    >
+                                        <div className="transaction-details">
+                                            <div
+                                                className={`transaction-icon ${
+                                                    isIncome
+                                                        ? "income-icon"
+                                                        : "expense-icon"
+                                                }`}
+                                            >
+                                                {isIncome ? (
+                                                    <ArrowDownLeft size={20} />
+                                                ) : (
+                                                    <ArrowUpRight size={20} />
+                                                )}
+                                            </div>
 
-                        <div style={{
-                            display: "flex",
-                            flexDirection: "column",
-                            width: "100%"
-                        }}>
-                            {transactions.slice(0, 5).map((transaction) => (
-                                <div
-                                    key={transaction.id}
-                                    style={{
-                                        display: "flex",
-                                        flexDirection: "row",
-                                        justifyContent: "space-between",
-                                        alignItems: "center",
-                                        width: "100%",
-                                        gap: "15px",
-                                        padding: "18px 10px",
-                                        borderBottom: "1px solid #edf0f6"
-                                    }}
-                                >
-                                    {/* TRANSACTION DETAILS */}
-
-                                    <div style={{
-                                        display: "flex",
-                                        flexDirection: "row",
-                                        alignItems: "center",
-                                        gap: "14px",
-                                        minWidth: "0"
-                                    }}>
-                                        {/* ICON */}
+                                            <div className="transaction-meta">
+                                                <div className="transaction-title-row">
+                                                    <h4>
+                                                        {transaction.category}
+                                                    </h4>
+                                                    <span
+                                                        className={`type-pill ${
+                                                            isIncome
+                                                                ? "income"
+                                                                : "expense"
+                                                        }`}
+                                                    >
+                                                        {isIncome
+                                                            ? "Income"
+                                                            : "Expense"}
+                                                    </span>
+                                                </div>
+                                                <p>
+                                                    {transaction.description ||
+                                                        "No description"}
+                                                </p>
+                                                <small>
+                                                    {transaction.transactionDate}
+                                                </small>
+                                            </div>
+                                        </div>
 
                                         <div
-                                            style={{
-                                                width: "45px",
-                                                height: "45px",
-                                                minWidth: "45px",
-                                                display: "flex",
-                                                alignItems: "center",
-                                                justifyContent: "center",
-                                                borderRadius: "12px",
-                                                fontSize: "20px",
-                                                fontWeight: "800",
-                                                color:
-                                                    transaction.type === "INCOME"
-                                                        ? "#16a36a"
-                                                        : "#e34d59",
-                                                background:
-                                                    transaction.type === "INCOME"
-                                                        ? "#e7f8ef"
-                                                        : "#fff0f0"
-                                            }}
+                                            className={`transaction-amount-col ${
+                                                isIncome
+                                                    ? "income-amount"
+                                                    : "expense-amount"
+                                            }`}
                                         >
-                                            {transaction.type === "INCOME"
-                                                ? "↙"
-                                                : "↗"}
-                                        </div>
-
-                                        {/* DETAILS */}
-
-                                        <div style={{ minWidth: "0" }}>
-                                            <h4 style={{
-                                                color: "#26334d",
-                                                fontSize: "14px",
-                                                fontWeight: "700",
-                                                marginBottom: "5px"
-                                            }}>
-                                                {transaction.category}
-                                            </h4>
-
-                                            <p style={{
-                                                color: "#64748b",
-                                                fontSize: "13px",
-                                                marginBottom: "5px"
-                                            }}>
-                                                {transaction.description ||
-                                                    "No description"}
-                                            </p>
-
-                                            <small style={{
-                                                color: "#94a3b8",
-                                                fontSize: "12px"
-                                            }}>
-                                                {transaction.transactionDate}
-                                            </small>
+                                            {isIncome ? "+" : "-"}
+                                            {formatAmount(transaction.amount)}
                                         </div>
                                     </div>
-
-                                    {/* AMOUNT */}
-
-                                    <h4 style={{
-                                        fontSize: "15px",
-                                        fontWeight: "800",
-                                        whiteSpace: "nowrap",
-                                        textAlign: "right",
-                                        color:
-                                            transaction.type === "INCOME"
-                                                ? "#16a36a"
-                                                : "#ef4444"
-                                    }}>
-                                        {transaction.type === "INCOME"
-                                            ? "+"
-                                            : "-"}
-                                        {formatAmount(transaction.amount)}
-                                    </h4>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     )}
                 </section>
-
             </main>
         </div>
     );

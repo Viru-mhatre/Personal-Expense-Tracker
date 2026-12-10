@@ -1,31 +1,74 @@
+/* ================================
+   ADD TRANSACTION FORM
+================================ */
 
 .add-transaction-container {
-    display: flex;
-    justify-content: center;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 32px 24px 56px;
+}
+
+.form-back-btn {
+    display: inline-flex;
     align-items: center;
-    padding: 40px 20px;
-    min-height: 80vh;
+    gap: 6px;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    padding: 4px 0;
+}
+
+.form-back-btn:hover {
+    color: var(--primary);
 }
 
 .add-transaction-card {
     width: 100%;
-    max-width: 550px;
-    background: #ffffff;
-    padding: 30px;
-    border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    background: var(--surface);
+    padding: 32px;
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+}
+
+.form-card-header {
+    margin-bottom: 26px;
+}
+
+.form-eyebrow {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
 }
 
 .add-transaction-card h2 {
-    text-align: center;
-    color: #222;
-    margin-bottom: 8px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    margin-bottom: 6px;
 }
 
 .form-subtitle {
-    text-align: center;
-    color: #777;
-    margin-bottom: 25px;
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0;
+}
+
+.form-row-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
 }
 
 .form-group {
@@ -35,57 +78,132 @@
 }
 
 .form-group label {
+    font-size: 13.5px;
     font-weight: 600;
-    margin-bottom: 8px;
-    color: #333;
+    margin-bottom: 7px;
+    color: var(--text-secondary);
+}
+
+/* TYPE SEGMENTED CONTROL */
+
+.type-toggle-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.type-toggle-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 14px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.type-toggle-btn:hover {
+    border-color: #cbd5e1;
+    background: #f1f5f9;
+}
+
+.type-toggle-btn.active-expense {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border-color: var(--danger-border);
+    box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.08);
+}
+
+.type-toggle-btn.active-income {
+    background: var(--success-soft);
+    color: var(--success);
+    border-color: var(--success-border);
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.08);
+}
+
+/* CURRENCY INPUT */
+
+.amount-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.currency-prefix {
+    position: absolute;
+    left: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--muted);
+    pointer-events: none;
+}
+
+.amount-input-wrap input {
+    padding-left: 32px !important;
+    font-variant-numeric: tabular-nums;
 }
 
 .form-group input,
 .form-group select,
 .form-group textarea {
     width: 100%;
-    padding: 12px;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    font-size: 15px;
+    padding: 11px 13px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 14.5px;
+    color: var(--text);
+    background: var(--surface-subtle);
     outline: none;
-    box-sizing: border-box;
+    transition: all 0.2s ease;
 }
 
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
-    border-color: #4f46e5;
+    background: var(--surface);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
 }
 
 .form-group textarea {
     resize: vertical;
+    min-height: 92px;
 }
 
 .form-buttons {
     display: flex;
     gap: 12px;
-    margin-top: 25px;
+    margin-top: 24px;
 }
 
 .submit-btn,
 .cancel-btn {
     flex: 1;
-    padding: 12px;
-    border: none;
-    border-radius: 6px;
-    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 12px 18px;
+    border-radius: 11px;
+    font-size: 14.5px;
     font-weight: 600;
-    cursor: pointer;
 }
 
 .submit-btn {
-    background: #4f46e5;
-    color: white;
+    border: none;
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.24);
 }
 
-.submit-btn:hover {
-    background: #3730a3;
+.submit-btn:hover:not(:disabled) {
+    background: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(79, 70, 229, 0.3);
 }
 
 .submit-btn:disabled {
@@ -94,73 +212,62 @@
 }
 
 .cancel-btn {
-    background: #e5e7eb;
-    color: #333;
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
 }
 
-.error-message {
-    background: #fee2e2;
-    color: #b91c1c;
-    padding: 12px;
-    border-radius: 6px;
-    margin-bottom: 18px;
+.cancel-btn:hover {
+    background: var(--border-light);
+    color: var(--text);
 }
 
-/* =========================
-   REMOVE NUMBER SPINNERS
-========================= */
-
-/* Chrome, Edge, Safari, Opera */
+/* REMOVE NUMBER SPINNERS */
 .form-group input[type="number"]::-webkit-inner-spin-button,
 .form-group input[type="number"]::-webkit-outer-spin-button {
     -webkit-appearance: none;
     margin: 0;
 }
 
-/* Firefox */
 .form-group input[type="number"] {
     -moz-appearance: textfield;
     appearance: textfield;
 }
 
-/* =========================
-   INLINE VALIDATION
-========================= */
-
+/* INLINE VALIDATION */
 .input-error {
-    border: 1px solid #dc2626 !important;
+    border-color: var(--danger) !important;
+    background: #fffafa !important;
 }
 
 .input-error:focus {
-    border-color: #dc2626 !important;
-    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.10) !important;
-    outline: none;
+    box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.12) !important;
 }
 
 .field-error {
     display: block;
-    color: #dc2626;
-    font-size: 13px;
+    color: var(--danger);
+    font-size: 12.5px;
     margin-top: 5px;
-    font-weight: 400;
+    font-weight: 500;
 }
 
-/* =========================
-   RESPONSIVE DESIGN
-========================= */
-
+/* RESPONSIVE */
 @media (max-width: 600px) {
+    .add-transaction-container {
+        padding: 20px 16px 40px;
+    }
 
     .add-transaction-card {
-        padding: 20px;
+        padding: 22px 18px;
+    }
+
+    .form-row-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
     }
 
     .form-buttons {
         flex-direction: column;
     }
-
-    .add-transaction-container {
-        padding: 20px 12px;
-    }
-
 }

@@ -1,102 +1,16 @@
-
-// import { useState } from "react";
-// import { Link, useNavigate } from "react-router-dom";
-// import { loginUser } from "../services/AuthService";
-
-// function Login() {
-
-//     const navigate = useNavigate();
-
-//     const [formData, setFormData] = useState({
-//         email: "",
-//         password: ""
-//     });
-
-//     const [error, setError] = useState("");
-//     const [loading, setLoading] = useState(false);
-//     const [showPassword, setShowPassword] = useState(false);
-
-//     const handleChange = (e) => {
-//         setFormData({
-//             ...formData,
-//             [e.target.name]: e.target.value
-//         });
-//     };
-
-//     const handleSubmit = async (e) => {
-//         e.preventDefault();
-//         setError("");
-//         setLoading(true);
-
-//         try {
-//             await loginUser(formData);
-//             navigate("/dashboard");
-//         } catch (err) {
-//             setError(
-//                 err.response?.data?.message ||
-//                 "Invalid email or password"
-//             );
-//         } finally {
-//             setLoading(false);
-//         }
-//     };
-
-//     return (
-//         <div className="auth-container">
-//             <div className="auth-card">
-
-//                 <h1>Welcome Back!</h1>
-//                 <p>Login to manage your expenses</p>
-
-//                 {error && <div className="error">{error}</div>}
-
-//                 <form onSubmit={handleSubmit}>
-
-//                     <label>Email Address</label>
-//                     <input
-//                         type="email"
-//                         name="email"
-//                         placeholder="Enter your email"
-//                         value={formData.email}
-//                         onChange={handleChange}
-//                         required
-//                     />
-
-//                     <label>Password</label>
-//                     <input
-//                         type="password"
-//                         name="password"
-//                         placeholder="Enter your password"
-//                         value={formData.password}
-//                         onChange={handleChange}
-//                         required
-//                     />
-
-//                     <button type="submit" disabled={loading}>
-//                         {loading ? "Logging in..." : "Login"}
-//                     </button>
-
-//                 </form>
-
-//                 <p className="auth-link">
-//                     Don't have an account?
-//                     <Link to="/register"> Register</Link>
-//                 </p>
-
-//             </div>
-//         </div>
-//     );
-// }
-
-// export default Login;
-
-
-
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { loginUser } from "../services/AuthService";
-import { Eye, EyeOff } from "lucide-react";
+import {
+    Eye,
+    EyeOff,
+    Mail,
+    Lock,
+    Wallet,
+    PieChart,
+    TrendingUp,
+    ShieldCheck
+} from "lucide-react";
 import "./Login.css";
 
 function Login() {
@@ -152,17 +66,15 @@ function Login() {
     const handleChange = (e) => {
         const { name, value } = e.target;
 
-        setFormData(prev => ({
+        setFormData((prev) => ({
             ...prev,
             [name]: value
         }));
 
-        // Clear backend login error
         setError("");
 
-        // Validate touched fields
         if (touched[name]) {
-            setErrors(prev => ({
+            setErrors((prev) => ({
                 ...prev,
                 [name]: validateField(name, value)
             }));
@@ -173,69 +85,63 @@ function Login() {
     const handleBlur = (e) => {
         const { name, value } = e.target;
 
-        setTouched(prev => ({
+        setTouched((prev) => ({
             ...prev,
             [name]: true
         }));
 
-        setErrors(prev => ({
+        setErrors((prev) => ({
             ...prev,
             [name]: validateField(name, value)
         }));
     };
 
-// Handle Login
-const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
+    // Handle Login
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setError("");
 
-    // Mark all fields touched
-    const allTouched = {
-        email: true,
-        password: true
+        const allTouched = {
+            email: true,
+            password: true
+        };
+
+        setTouched(allTouched);
+
+        const newErrors = {
+            email: validateField("email", formData.email),
+            password: validateField("password", formData.password)
+        };
+
+        setErrors(newErrors);
+
+        if (Object.values(newErrors).some((err) => err !== "")) {
+            return;
+        }
+
+        setLoading(true);
+
+        try {
+            const response = await loginUser({
+                email: formData.email.trim(),
+                password: formData.password
+            });
+
+            localStorage.setItem("userName", response.name);
+            localStorage.setItem("userEmail", response.email);
+
+            sessionStorage.setItem("hasVisitedLogin", "true");
+
+            navigate("/dashboard");
+        } catch (err) {
+            setError(
+                err.response?.data?.message || "Invalid email or password"
+            );
+        } finally {
+            setLoading(false);
+        }
     };
 
-    setTouched(allTouched);
-
-    // Validate all fields
-    const newErrors = {
-        email: validateField("email", formData.email),
-        password: validateField("password", formData.password)
-    };
-
-    setErrors(newErrors);
-
-    if (Object.values(newErrors).some(err => err !== "")) {
-        return;
-    }
-
-    setLoading(true);
-
-    try {
-        const response = await loginUser({
-            email: formData.email.trim(),
-            password: formData.password
-        });
-
-        // Store logged-in user details
-        localStorage.setItem("userName", response.name);
-        localStorage.setItem("userEmail", response.email);
-
-        // Mark user as visited
-        sessionStorage.setItem("hasVisitedLogin", "true");
-
-        navigate("/dashboard");
-
-    } catch (err) {
-        setError(
-            err.response?.data?.message ||
-            "Invalid email or password"
-        );
-    } finally {
-        setLoading(false);
-    }
-};
-    // Input Styling
     const getInputClass = (field) => {
         if (!touched[field]) return "";
         if (errors[field]) return "input-invalid";
@@ -244,116 +150,156 @@ const handleSubmit = async (e) => {
 
     return (
         <div className="login-container">
-            <div className="login-card">
-
-                {/* Welcome Heading */}
-                <h1>
-                    {isReturningUser
-                        ? "Welcome Back"
-                        : "Welcome"}
-                </h1>
-
-                <p>Login to manage your expenses</p>
-
-                {/* Backend Error */}
-                {error && (
-                    <div className="login-error">
-                        {error}
+            <aside className="auth-showcase">
+                <div className="auth-brand-row">
+                    <div className="auth-brand-badge">
+                        <Wallet size={21} />
                     </div>
-                )}
-
-                <form
-                    className="login-form"
-                    onSubmit={handleSubmit}
-                    noValidate
-                >
-
-                    {/* Email */}
-                    <div className="login-field">
-                        <label htmlFor="email">Email Address</label>
-
-                        <input
-                            id="email"
-                            type="email"
-                            name="email"
-                            placeholder="Enter your email"
-                            value={formData.email}
-                            onChange={handleChange}
-                            onBlur={handleBlur}
-                            autoComplete="email"
-                            className={getInputClass("email")}
-                        />
-
-                        {touched.email && errors.email && (
-                            <small className="login-validation-error">
-                                {errors.email}
-                            </small>
-                        )}
-                    </div>
-
-                    {/* Password */}
-                    <div className="login-field">
-                        <label htmlFor="password">Password</label>
-
-                        <div className={`login-password-field ${getInputClass("password")}`}>
-                            <input
-                                id="password"
-                                type={showPassword ? "text" : "password"}
-                                name="password"
-                                placeholder="Enter your password"
-                                value={formData.password}
-                                onChange={handleChange}
-                                onBlur={handleBlur}
-                                autoComplete="current-password"
-                            />
-
-                            <button
-                                type="button"
-                                className="login-toggle-password"
-                                onClick={() => setShowPassword(prev => !prev)}
-                                aria-label={
-                                    showPassword
-                                        ? "Hide password"
-                                        : "Show password"
-                                }
-                            >
-                                {showPassword ? (
-                                    <EyeOff size={20} />
-                                ) : (
-                                    <Eye size={20} />
-                                )}
-                            </button>
-                        </div>
-
-                        {touched.password && errors.password && (
-                            <small className="login-validation-error">
-                                {errors.password}
-                            </small>
-                        )}
-                    </div>
-
-                    <div className="forgot-password-link">
-    <Link to="/forgot-password">
-        Forgot Password?
-    </Link>
-</div>
-
-                    {/* Login Button */}
-                    <button
-                        type="submit"
-                        className="login-submit-button"
-                        disabled={loading}
-                    >
-                        {loading ? "Logging in..." : "Login"}
-                    </button>
-
-                </form>
-
-                {/* Register Link */}
-                <div className="login-link">
-                    Don't have an account? <Link to="/register">Register</Link>
+                    <span>ExpenseTracker</span>
                 </div>
 
+                <div className="auth-showcase-body">
+                    <span className="auth-showcase-pill">
+                        Smart Personal Finance
+                    </span>
+                    <h2>Take full control of your daily spending.</h2>
+                    <p>
+                        Track every rupee, monitor income vs expenses in real
+                        time, and uncover where your money goes with clean
+                        category insights.
+                    </p>
+
+                    <div className="auth-feature-list">
+                        <div className="auth-feature-item">
+                            <div className="auth-feature-icon">
+                                <TrendingUp size={17} />
+                            </div>
+                            <span>Instant income, expense & balance overview</span>
+                        </div>
+                        <div className="auth-feature-item">
+                            <div className="auth-feature-icon">
+                                <PieChart size={17} />
+                            </div>
+                            <span>Automatic spending breakdown by category</span>
+                        </div>
+                        <div className="auth-feature-item">
+                            <div className="auth-feature-icon">
+                                <ShieldCheck size={17} />
+                            </div>
+                            <span>Private, token-authenticated ledger access</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="auth-showcase-footer">
+                    Personal Expense Tracker — Built for clarity and control.
+                </div>
+            </aside>
+
+            <div className="login-form-panel">
+                <div className="login-card">
+                    <h1>{isReturningUser ? "Welcome Back" : "Sign In"}</h1>
+                    <p>Enter your credentials to access your financial dashboard.</p>
+
+                    {error && <div className="login-error">{error}</div>}
+
+                    <form
+                        className="login-form"
+                        onSubmit={handleSubmit}
+                        noValidate
+                    >
+                        {/* Email */}
+                        <div className="login-field">
+                            <label htmlFor="email">Email Address</label>
+
+                            <div className="auth-input-wrap">
+                                <Mail size={17} className="auth-input-icon" />
+                                <input
+                                    id="email"
+                                    type="email"
+                                    name="email"
+                                    placeholder="you@example.com"
+                                    value={formData.email}
+                                    onChange={handleChange}
+                                    onBlur={handleBlur}
+                                    autoComplete="email"
+                                    className={getInputClass("email")}
+                                />
+                            </div>
+
+                            {touched.email && errors.email && (
+                                <small className="login-validation-error">
+                                    {errors.email}
+                                </small>
+                            )}
+                        </div>
+
+                        {/* Password */}
+                        <div className="login-field">
+                            <label htmlFor="password">Password</label>
+
+                            <div
+                                className={`auth-input-wrap login-password-field ${getInputClass(
+                                    "password"
+                                )}`}
+                            >
+                                <Lock size={17} className="auth-input-icon" />
+                                <input
+                                    id="password"
+                                    type={showPassword ? "text" : "password"}
+                                    name="password"
+                                    placeholder="Enter your password"
+                                    value={formData.password}
+                                    onChange={handleChange}
+                                    onBlur={handleBlur}
+                                    autoComplete="current-password"
+                                />
+
+                                <button
+                                    type="button"
+                                    className="login-toggle-password"
+                                    onClick={() =>
+                                        setShowPassword((prev) => !prev)
+                                    }
+                                    aria-label={
+                                        showPassword
+                                            ? "Hide password"
+                                            : "Show password"
+                                    }
+                                >
+                                    {showPassword ? (
+                                        <EyeOff size={18} />
+                                    ) : (
+                                        <Eye size={18} />
+                                    )}
+                                </button>
+                            </div>
+
+                            {touched.password && errors.password && (
+                                <small className="login-validation-error">
+                                    {errors.password}
+                                </small>
+                            )}
+                        </div>
+
+                        <div className="forgot-password-link">
+                            <Link to="/forgot-password">Forgot Password?</Link>
+                        </div>
+
+                        <button
+                            type="submit"
+                            className="login-submit-button"
+                            disabled={loading}
+                        >
+                            {loading ? "Signing in..." : "Sign In"}
+                        </button>
+                    </form>
+
+                    <div className="login-link">
+                        Don&apos;t have an account?{" "}
+                        <Link to="/register">Create account</Link>
+                    </div>
+                </div>
             </div>
         </div>
     );

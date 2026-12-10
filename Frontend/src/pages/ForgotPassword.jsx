@@ -1,13 +1,18 @@
-
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import Swal from "sweetalert2";
-import { Eye, EyeOff } from "lucide-react";
+import {
+    Eye,
+    EyeOff,
+    Mail,
+    Lock,
+    KeyRound,
+    ArrowLeft
+} from "lucide-react";
 import api from "../services/API";
 import "./ForgotPassword.css";
 
 function ForgotPassword() {
-
     const navigate = useNavigate();
 
     const [email, setEmail] = useState("");
@@ -25,9 +30,7 @@ function ForgotPassword() {
 
     // CHECK EMAIL
     const handleCheckEmail = async (e) => {
-
         e.preventDefault();
-
         setEmailError("");
 
         if (!email.trim()) {
@@ -41,13 +44,11 @@ function ForgotPassword() {
         }
 
         try {
-
             const response = await api.post("/auth/check-email", {
                 email: email.trim()
             });
 
             if (response.status === 200) {
-
                 setEmailVerified(true);
 
                 Swal.fire({
@@ -58,9 +59,7 @@ function ForgotPassword() {
                     showConfirmButton: false
                 });
             }
-
         } catch (error) {
-
             setEmailError(
                 error.response?.data || "Email is not registered."
             );
@@ -69,7 +68,6 @@ function ForgotPassword() {
 
     // RESET PASSWORD
     const handleResetPassword = async (e) => {
-
         e.preventDefault();
 
         setPasswordError("");
@@ -85,7 +83,9 @@ function ForgotPassword() {
             return;
         }
 
-        if (!/(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])/.test(newPassword)) {
+        if (
+            !/(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])/.test(newPassword)
+        ) {
             setPasswordError(
                 "Password must contain uppercase, lowercase, number and special character."
             );
@@ -103,102 +103,94 @@ function ForgotPassword() {
         }
 
         try {
-
             const response = await api.post("/auth/reset-password", {
                 email: email.trim(),
                 newPassword: newPassword
             });
 
             if (response.status === 200) {
-
                 await Swal.fire({
                     icon: "success",
                     title: "Password Reset Successfully!",
                     text: "You can now login with your new password.",
-                    confirmButtonText: "Go to Login"
+                    confirmButtonText: "Go to Login",
+                    confirmButtonColor: "#4f46e5"
                 });
 
                 navigate("/login");
             }
-
         } catch (error) {
-
             Swal.fire({
                 icon: "error",
                 title: "Reset Failed",
-                text: error.response?.data || "Unable to reset password."
+                text: error.response?.data || "Unable to reset password.",
+                confirmButtonColor: "#4f46e5"
             });
         }
     };
 
     return (
         <div className="forgot-password-container">
-
             <div className="forgot-password-card">
+                <div className="forgot-brand-icon">
+                    <KeyRound size={23} />
+                </div>
 
                 <div className="forgot-password-header">
-
                     <h2>Forgot Password?</h2>
-
                     <p>
                         {emailVerified
-                            ? "Create a new password for your account."
-                            : "Enter your registered email address to reset your password."}
+                            ? "Create a strong new password for your account."
+                            : "Enter your registered email address to verify your account."}
                     </p>
-
                 </div>
 
                 {!emailVerified ? (
-
                     <form onSubmit={handleCheckEmail}>
-
                         <div className="forgot-form-group">
+                            <label htmlFor="forgot-email">Email Address</label>
 
-                            <label>Email Address</label>
-
-                            <input
-                                type="email"
-                                placeholder="Enter your registered email"
-                                value={email}
-                                onChange={(e) => {
-                                    setEmail(e.target.value);
-                                    setEmailError("");
-                                }}
-                            />
+                            <div className="forgot-input-wrap">
+                                <Mail size={17} className="forgot-input-icon" />
+                                <input
+                                    id="forgot-email"
+                                    type="email"
+                                    placeholder="you@example.com"
+                                    value={email}
+                                    onChange={(e) => {
+                                        setEmail(e.target.value);
+                                        setEmailError("");
+                                    }}
+                                />
+                            </div>
 
                             {emailError && (
                                 <span className="forgot-error">
                                     {emailError}
                                 </span>
                             )}
-
                         </div>
 
-                        <button
-                            type="submit"
-                            className="forgot-submit-btn"
-                        >
+                        <button type="submit" className="forgot-submit-btn">
                             Verify Email
                         </button>
-
                     </form>
-
                 ) : (
-
                     <form onSubmit={handleResetPassword}>
-
                         <div className="forgot-verified-email">
-                            <span>Registered Email</span>
+                            <span>Verified Account</span>
                             <strong>{email}</strong>
                         </div>
 
                         <div className="forgot-form-group">
+                            <label htmlFor="forgot-new-password">
+                                New Password
+                            </label>
 
-                            <label>New Password</label>
-
-                            <div className="forgot-password-input">
-
+                            <div className="forgot-input-wrap forgot-password-input">
+                                <Lock size={17} className="forgot-input-icon" />
                                 <input
+                                    id="forgot-new-password"
                                     type={showPassword ? "text" : "password"}
                                     placeholder="Enter new password"
                                     value={newPassword}
@@ -214,13 +206,18 @@ function ForgotPassword() {
                                         setShowPassword(!showPassword)
                                     }
                                     className="forgot-eye-btn"
-                                >
-                                    {showPassword
-                                        ? <EyeOff size={20}/>
-                                        : <Eye size={20}/>
+                                    aria-label={
+                                        showPassword
+                                            ? "Hide password"
+                                            : "Show password"
                                     }
+                                >
+                                    {showPassword ? (
+                                        <EyeOff size={18} />
+                                    ) : (
+                                        <Eye size={18} />
+                                    )}
                                 </button>
-
                             </div>
 
                             {passwordError && (
@@ -228,16 +225,17 @@ function ForgotPassword() {
                                     {passwordError}
                                 </span>
                             )}
-
                         </div>
 
                         <div className="forgot-form-group">
+                            <label htmlFor="forgot-confirm-password">
+                                Confirm Password
+                            </label>
 
-                            <label>Confirm Password</label>
-
-                            <div className="forgot-password-input">
-
+                            <div className="forgot-input-wrap forgot-password-input">
+                                <Lock size={17} className="forgot-input-icon" />
                                 <input
+                                    id="forgot-confirm-password"
                                     type={
                                         showConfirmPassword
                                             ? "text"
@@ -259,13 +257,18 @@ function ForgotPassword() {
                                         )
                                     }
                                     className="forgot-eye-btn"
-                                >
-                                    {showConfirmPassword
-                                        ? <EyeOff size={20}/>
-                                        : <Eye size={20}/>
+                                    aria-label={
+                                        showConfirmPassword
+                                            ? "Hide password"
+                                            : "Show password"
                                     }
+                                >
+                                    {showConfirmPassword ? (
+                                        <EyeOff size={18} />
+                                    ) : (
+                                        <Eye size={18} />
+                                    )}
                                 </button>
-
                             </div>
 
                             {confirmPasswordError && (
@@ -273,28 +276,21 @@ function ForgotPassword() {
                                     {confirmPasswordError}
                                 </span>
                             )}
-
                         </div>
 
-                        <button
-                            type="submit"
-                            className="forgot-submit-btn"
-                        >
+                        <button type="submit" className="forgot-submit-btn">
                             Reset Password
                         </button>
-
                     </form>
-
                 )}
 
                 <div className="forgot-back-login">
                     <Link to="/login">
-                        ← Back to Login
+                        <ArrowLeft size={15} />
+                        <span>Back to Sign In</span>
                     </Link>
                 </div>
-
             </div>
-
         </div>
     );
 }
