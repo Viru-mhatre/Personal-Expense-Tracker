@@ -178,15 +178,6 @@ function Transactions() {
                         <h1>All Transactions</h1>
                         <p>Search, filter, and manage your income and expenses.</p>
                     </div>
-
-                    <button
-                        type="button"
-                        className="add-transaction-btn"
-                        onClick={() => navigate("/add-transaction")}
-                    >
-                        <Plus size={17} />
-                        <span>Add Transaction</span>
-                    </button>
                 </div>
 
                 {/* Error */}

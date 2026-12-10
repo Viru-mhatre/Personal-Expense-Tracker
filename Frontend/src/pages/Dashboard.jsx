@@ -157,11 +157,6 @@ function Dashboard() {
                         <h1>Dashboard</h1>
                         <p>{welcomeMessage}</p>
                     </div>
-
-                    <Link to="/add-transaction" className="dashboard-add-btn">
-                        <Plus size={17} />
-                        <span>Add Transaction</span>
-                    </Link>
                 </div>
 
                 {error && (
