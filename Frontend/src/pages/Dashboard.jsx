@@ -38,6 +38,14 @@ function Dashboard() {
     const [welcomeMessage, setWelcomeMessage] = useState("");
     const welcomeInitialized = useRef(false);
 
+    // Time-based Greeting
+    const getTimeGreeting = () => {
+        const hour = new Date().getHours();
+        if (hour < 12) return "Good Morning";
+        if (hour < 17) return "Good Afternoon";
+        return "Good Evening";
+    };
+
     // Dynamic Welcome Message
     useEffect(() => {
         if (welcomeInitialized.current) {
@@ -46,11 +54,12 @@ function Dashboard() {
 
         welcomeInitialized.current = true;
 
+        const greeting = getTimeGreeting();
         const userName = localStorage.getItem("userName");
         const userEmail = localStorage.getItem("userEmail");
 
         if (!userEmail) {
-            setWelcomeMessage("Welcome! Here's your financial summary.");
+            setWelcomeMessage(`${greeting}! Here's your financial summary.`);
             return;
         }
 
@@ -62,12 +71,14 @@ function Dashboard() {
         const hasVisited = localStorage.getItem(visitedKey);
 
         if (isNewUser === "true" || !hasVisited) {
-            setWelcomeMessage("Welcome! Here's your financial summary.");
+            setWelcomeMessage(
+                `${greeting}, ${userName || "User"}! Welcome — here's your financial summary.`
+            );
             localStorage.setItem(visitedKey, "true");
             localStorage.removeItem(newUserKey);
         } else {
             setWelcomeMessage(
-                `Welcome back, ${userName || "User"}! Here's your financial summary.`
+                `${greeting}, ${userName || "User"}! Here's your financial summary.`
             );
         }
     }, []);
