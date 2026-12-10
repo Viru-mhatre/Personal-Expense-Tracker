@@ -12,5 +12,4 @@ Backend/target/
 **/.env.*
 
 # Backend configuration & credentials
-Backend/src/main/resources/application.properties
 Backend/src/main/resources/application-local.properties

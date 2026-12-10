@@ -20,8 +20,8 @@ public class JWTService {
 
     // Decode signing key and build thread-safe JwtParser once at startup
     public JWTService(
-            @Value("${app.jwt.secret}") String secret,
-            @Value("${app.jwt.expiration}") long expiration) {
+            @Value("${app.jwt.secret:${JWT_SECRET}}") String secret,
+            @Value("${app.jwt.expiration:86400000}") long expiration) {
 
         byte[] keyBytes = Decoders.BASE64.decode(secret);
         this.signingKey = Keys.hmacShaKeyFor(keyBytes);
