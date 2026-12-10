@@ -1,6 +1,6 @@
 # Frontend
-Fronted/node_modules/
-Fronted/dist/
+Frontend/node_modules/
+Frontend/dist/
 
 # Backend
 Backend/target/
@@ -8,6 +8,9 @@ Backend/target/
 # Environment files
 .env
 .env.*
+**/.env
+**/.env.*
 
-# Backend credentials
+# Backend configuration & credentials
+Backend/src/main/resources/application.properties
 Backend/src/main/resources/application-local.properties
