@@ -372,43 +372,100 @@ a {
 }
 
 /* =================================
+   MOBILE BOTTOM FOOTER NAV
+================================= */
+
+.mobile-bottom-nav {
+    display: none;
+}
+
+/* =================================
    NAVBAR RESPONSIVE
 ================================= */
 
 @media (max-width: 900px) {
     .navbar-inner {
         padding: 12px 16px;
-        flex-wrap: wrap;
         gap: 12px;
     }
 
     .navbar-divider {
         display: none;
     }
+}
 
-    .navbar-links {
-        width: 100%;
-        flex-wrap: wrap;
-        justify-content: flex-start;
+@media (max-width: 768px) {
+    .dashboard-container,
+    .transactions-page,
+    .add-transaction-container,
+    .edit-transaction-container {
+        padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important;
     }
 
-    .navbar-profile {
-        margin-left: auto;
+    .navbar-inner {
+        flex-wrap: nowrap;
+    }
+
+    .navbar-links {
+        width: auto;
+    }
+
+    .navbar-links > a {
+        display: none;
+    }
+
+    .mobile-bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 1050;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        align-items: center;
+        gap: 6px;
+        padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-top: 1px solid var(--border);
+        box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    .mobile-nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        padding: 7px 6px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--muted);
+        transition: all 0.2s ease;
+    }
+
+    .mobile-nav-item.active {
+        color: var(--primary);
+        background: var(--primary-soft);
+    }
+
+    .mobile-nav-add {
+        background: var(--primary);
+        color: #ffffff;
+        box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);
+    }
+
+    .mobile-nav-add.active {
+        background: var(--primary-hover);
+        color: #ffffff;
     }
 }
 
 @media (max-width: 560px) {
     .navbar-brand span {
         display: none;
-    }
-
-    .navbar-links {
-        gap: 6px;
-    }
-
-    .navbar-links a {
-        padding: 8px 11px;
-        font-size: 12.5px;
     }
 
     .navbar-username {
